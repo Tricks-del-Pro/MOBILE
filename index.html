@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0, user-scalable=no">
+<title>Juego SOLO MÓVIL</title>
+
+<style>
+body{margin:0;overflow:hidden;background:skyblue;font-family:Arial;}
+canvas{display:block;}
+
+#ui{
+position:absolute;top:10px;left:10px;
+background:white;padding:6px;border-radius:8px;
+z-index:10;
+}
+
+#pauseBtn{
+position:absolute;top:10px;right:10px;
+padding:10px 14px;
+font-size:16px;
+z-index:20;
+}
+
+#gameOver{
+position:absolute;
+top:50%;left:50%;
+transform:translate(-50%,-50%);
+background:white;
+padding:20px;
+text-align:center;
+display:none;
+z-index:200;
+}
+
+#mobileControls{
+position:absolute;
+bottom:20px;
+width:100%;
+display:flex;
+justify-content:space-between;
+padding:0 50px;
+}
+
+.btn{
+font-size:50px;
+padding:20px;
+background:white;
+border:2px solid black;
+border-radius:10px;
+touch-action:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">💰 $<span id="money">0</span></div>
+
+<button id="pauseBtn">⏸</button>
+
+<div id="gameOver">
+<h2>💥 GAME OVER 💥</h2>
+<button onclick="reset()">Reiniciar</button>
+</div>
+
+<div id="mobileControls">
+<button id="left" class="btn">⬅️</button>
+<button id="right" class="btn">➡️</button>
+</div>
+
+<canvas id="c"></canvas>
+
+<script>
+const c=document.getElementById("c");
+const ctx=c.getContext("2d");
+
+c.width=innerWidth;
+c.height=innerHeight;
+
+let money=0;
+let objects=[];
+let paused=false;
+let gameOverState=false;
+
+let holdL=false;
+let holdR=false;
+
+/* PLAYER */
+let player={
+x:c.width/2,
+y:c.height-120,
+size:45,
+speed:8,
+skin:"🧍"
+};
+
+/* SPAWN */
+setInterval(()=>{
+if(!paused && !gameOverState){
+objects.push({
+x:Math.random()*(c.width-40),
+y:-40,
+size:40,
+speed:3,
+emoji:"📦"
+});
+}
+},700);
+
+/* TOUCH CONTROLS (IMPORTANTE) */
+function hold(btn,dir){
+btn.addEventListener("touchstart",e=>{
+e.preventDefault();
+if(dir==="L") holdL=true;
+if(dir==="R") holdR=true;
+});
+
+btn.addEventListener("touchend",e=>{
+e.preventDefault();
+holdL=false;
+holdR=false;
+});
+}
+
+hold(document.getElementById("left"),"L");
+hold(document.getElementById("right"),"R");
+
+/* PAUSE */
+document.getElementById("pauseBtn").onclick=togglePause;
+
+function togglePause(){
+paused=!paused;
+document.getElementById("pauseBtn").innerText=paused?"▶":"⏸";
+}
+
+/* KEY (opcional por si acaso) */
+addEventListener("keydown",e=>{
+if(e.code==="Space") togglePause();
+});
+
+/* MOVE */
+function move(){
+
+if(holdL)player.x-=player.speed*2;
+if(holdR)player.x+=player.speed*2;
+
+/* PAREDES */
+if(player.x<0)player.x=0;
+if(player.x>c.width-40)player.x=c.width-40;
+}
+
+/* DRAW */
+function draw(){
+ctx.clearRect(0,0,c.width,c.height);
+
+/* PLAYER */
+ctx.font="45px Arial";
+ctx.fillText(player.skin,player.x,player.y);
+
+/* OBJECTS */
+ctx.font="35px Arial";
+objects.forEach(o=>{
+ctx.fillText(o.emoji,o.x,o.y);
+});
+}
+
+/* UPDATE */
+function update(){
+for(let i=0;i<objects.length;i++){
+let o=objects[i];
+o.y+=o.speed;
+
+/* COLISION = MUERTE */
+if(
+o.x<player.x+40 &&
+o.x+40>player.x &&
+o.y<player.y &&
+o.y+40>player.y-40
+){
+gameOver();
+return;
+}
+
+/* PASS */
+if(o.y>c.height){
+objects.splice(i,1);
+i--;
+money++;
+document.getElementById("money").innerText=money;
+}
+}
+}
+
+/* LOOP */
+function loop(){
+if(!paused && !gameOverState){
+move();
+draw();
+update();
+}
+requestAnimationFrame(loop);
+}
+loop();
+
+/* GAME OVER */
+function gameOver(){
+gameOverState=true;
+document.getElementById("gameOver").style.display="block";
+}
+
+/* RESET */
+function reset(){
+location.reload();
+}
+</script>
+
+</body>
+</html>
